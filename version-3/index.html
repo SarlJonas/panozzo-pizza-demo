@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panozzo Pizza : voir avant de goûter</title>
+<meta name="description" content="Faites tourner nos pizzas sorties du four, choisissez avec les yeux, puis réservez votre table.">
+<meta property="og:title" content="Panozzo Pizza">
+<meta property="og:description" content="Voir avant de goûter : faites tourner nos pizzas sorties du four.">
+<meta property="og:image" content="https://sarljonas.github.io/panozzo-pizza-demo/version-3/img/partage.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#06332f">
+<link rel="icon" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="image" href="scene/panozzo.webp">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="v3.css">
+<script>try{if(sessionStorage.rideau)document.documentElement.classList.add("ouvert");sessionStorage.rideau=1}catch{}</script>
+</head>
+<body>
+<div class="rideau" aria-hidden="true"><img src="img/logo.svg" alt="" width="1576" height="362"></div>
+<header class="barre" id="barre">
+  <a class="logo" href="#haut"><img src="img/logo.svg" alt="Panozzo Pizza, haut de page" width="1576" height="362"></a>
+  <nav aria-label="Navigation principale"><a href="#carte">La carte</a><a href="#jeux">Les jeux</a></nav>
+  <a class="bouton" href="#reserver">Réserver</a>
+</header>
+
+<main>
+<section class="scene3d" id="haut">
+  <canvas id="toile" role="img"></canvas>
+  <div class="plateau" id="plateau"><img id="secours" src="scene/panozzo.webp" alt="" width="1024" height="1024"></div>
+  <div class="affiche">
+    <h1>Voir avant de&nbsp;goûter.</h1>
+    <div class="fiche" id="fiche" aria-live="polite"><p class="main nom" id="nom3d"></p><p class="desc" id="desc3d"></p><p class="prix3d" id="prix3d"></p></div>
+  </div>
+  <p class="main astuce" id="astuce"></p>
+  <button class="bouton gyro" id="gyro" type="button" hidden>Bouger avec le téléphone</button>
+  <div class="choixPlat" id="choixPlat" role="group" aria-label="Choisir un plat"></div>
+</section>
+
+<section class="carte" id="carte">
+  <h2>Choisissez avec les yeux.</h2>
+  <ul id="listeCarte"></ul>
+  <p class="petit" data-demo>Prix indicatifs, estimés d’après des cartes de pizzerias nantaises. À valider avec le restaurant.</p>
+</section>
+
+<section class="jeux" id="jeux">
+  <div>
+    <h2>La commande est au four. À vous de jouer.</h2>
+    <p class="intro">Trois jeux, neuf niveaux. Chaque niveau réussi vous donne une part de pizza et un gain à montrer au comptoir.</p>
+    <ul class="trio">
+      <li><img src="img/tomate.webp" alt="" loading="lazy"><p><b>Attrape-garniture</b>Remplissez la pizza, évitez l’ananas.</p></li>
+      <li><img src="img/champignon.webp" alt="" loading="lazy"><p><b>La bonne commande</b>Retenez les ingrédients dans l’ordre.</p></li>
+      <li><img src="img/pizza-s.webp" alt="" loading="lazy"><p><b>Coup de four</b>Sortez la pizza pile quand elle est dorée.</p></li>
+    </ul>
+    <a class="bouton" href="jeux.html">Commencer à jouer</a>
+  </div>
+  <div class="jeux-visuel"><div class="pizza" id="pizzaJeux" role="img"></div></div>
+</section>
+
+<section class="ambiance" aria-label="L’ambiance">
+  <figure><img src="img/chef.webp" loading="lazy" alt="Un pizzaiolo lance la pâte devant le four"><figcaption class="main">La pâte se fait ici</figcaption></figure>
+  <figure><img src="img/amis.webp" loading="lazy" alt="Quatre amis partagent des pizzas"><figcaption class="main">Entre amis</figcaption></figure>
+  <figure><img src="img/famille.webp" loading="lazy" alt="Une famille autour d’une pizza"><figcaption class="main">En famille</figcaption></figure>
+</section>
+
+<section class="reserver" id="reserver">
+  <div class="entete"><h2>On vous garde une table&nbsp;?</h2><p class="intro">Choisissez le jour et l’heure, laissez un nom et un numéro. C’est tout.</p><img class="regard" src="img/specialite.webp" width="900" height="594" loading="lazy" alt=""></div>
+  <form class="formulaire" id="formulaire">
+    <fieldset><legend>Combien serez-vous&nbsp;?</legend><div class="choix" id="convives"></div></fieldset>
+    <fieldset><legend>Quel jour&nbsp;?</legend><div class="choix jours" id="jours"></div></fieldset>
+    <fieldset><legend>À quelle heure&nbsp;?</legend><div id="heures"></div></fieldset>
+    <div class="champs">
+      <div class="champ"><label for="nom">Votre nom</label><input id="nom" name="nom" autocomplete="name" required maxlength="60"></div>
+      <div class="champ"><label for="tel">Votre téléphone</label><input id="tel" name="tel" type="tel" autocomplete="tel" required pattern="[0-9+ .\(\)\-]{10,20}" title="Un numéro de téléphone à 10 chiffres"></div>
+    </div>
+    <button class="bouton rouge" id="valider">Réserver</button>
+    <p class="petit" data-demo>Version de démonstration : la réservation n’est pas envoyée au restaurant.</p>
+  </form>
+  <div class="confirme" id="confirme" tabindex="-1" hidden>
+    <h3 class="main" id="merci"></h3>
+    <p class="recap" id="recap"></p>
+    <p id="etat"></p>
+    <div class="actions"><a class="bouton" id="envoyer" target="_blank" rel="noopener" hidden>Envoyer sur WhatsApp</a><button class="bouton" id="agenda" type="button">Ajouter à mon agenda</button><button class="bouton ligne" id="modifier" type="button">Modifier</button></div>
+  </div>
+</section>
+</main>
+
+<footer class="pied">
+  <img src="img/logo.svg" alt="Panozzo Pizza" width="1576" height="362" loading="lazy">
+  <div id="coordonnees"></div>
+  <p class="credit"><span data-demo>Maquette de présentation. Textes, prix, photos d’ambiance et gains à valider avec le restaurant.<br></span><b>Studio Pub&amp;Crea</b>, agence de communication et visuel<br>Filiale de SARL Jonas Browser High-Tech</p>
+</footer>
+<script src="config.js"></script><script src="commun.js"></script><script src="scene.js"></script><script src="vitrine.js"></script><script src="site.js"></script>
+</body>
+</html>
