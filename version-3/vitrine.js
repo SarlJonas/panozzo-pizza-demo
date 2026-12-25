@@ -34,6 +34,7 @@
   if (scene) {
     scene.anime = !mouvementReduit; scene.mesurer();
     scene.charger(P[phare].id);
+    scene.pret.catch(() => document.documentElement.classList.add('sans-relief'));
     if (mouvementReduit) choisir(phare, true);
     else { scene.demarrer(); setTimeout(() => choisir(phare), attendre ? 1250 : 150); }
     setTimeout(() => P.forEach(p => scene.charger(p.id).catch(() => {})), 2500);
@@ -75,6 +76,15 @@
     l.addEventListener('pointermove', e => { const b = l.getBoundingClientRect(); l.style.setProperty('--ry', `${((e.clientX - b.left) / b.width - .5) * 50}deg`); l.style.setProperty('--rx', `${(.5 - (e.clientY - b.top) / b.height) * 40}deg`); });
     l.addEventListener('pointerleave', () => { l.style.removeProperty('--rx'); l.style.removeProperty('--ry'); });
   });
+  // Plus bas dans la page, la même lumière suit la souris ; au doigt, elle suit le défilement.
+  const zones = [...document.querySelectorAll('.carte,.jeux,.reserver')];
+  if (!mouvementReduit) {
+    let prevu = 0; const p = { x: innerWidth * .6, y: innerHeight * .4 };
+    const eclairer = () => { prevu = 0; for (const z of zones) { const b = z.getBoundingClientRect(); if (b.bottom > 0 && b.top < innerHeight) { z.style.setProperty('--lx', `${p.x - b.left}px`); z.style.setProperty('--ly', `${p.y - b.top}px`); } } };
+    const prevoir = () => { prevu ||= requestAnimationFrame(eclairer); };
+    addEventListener('pointermove', e => { p.x = e.clientX; p.y = e.clientY; prevoir(); }, { passive: true });
+    addEventListener('scroll', () => { if (tactile) p.x = innerWidth * (.5 + .4 * Math.sin(scrollY / 260)); prevoir(); }, { passive: true });
+  }
   new IntersectionObserver(([e]) => $('barre').classList.toggle('pleine', !e.isIntersecting), { rootMargin: '-90px 0px 0px' }).observe($('haut'));
   window.vitrine = { scene, choisir };
 })();

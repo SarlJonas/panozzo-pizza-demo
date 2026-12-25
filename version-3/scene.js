@@ -1,4 +1,4 @@
-// Scène WebGL : plats en vrai relief, carreaux turquoise éclairés par le doigt, fumée.
+// Scène WebGL : plats en vrai relief, salle du restaurant éclairée par le doigt, fumée.
 // Aucune bibliothèque. Si WebGL2 manque, creerScene() renvoie null et la page garde ses images.
 function creerScene(toile, plateau) {
   const gl = toile.getContext('webgl2', { alpha: false, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
@@ -12,37 +12,41 @@ function creerScene(toile, plateau) {
   const PLEIN = `#version 300 es
   void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,.999,1);}`;
 
+  // La photo de la salle : profondeur, lumière qui suit le doigt, ombres, feu vivant.
   const MUR = `#version 300 es
-  precision highp float;out vec4 o;uniform vec2 taille,lumiere,centre;uniform float echelle,cellule,chaleur,rayon,sombre;${BRUIT}
+  precision highp float;out vec4 o;uniform sampler2D fond,profondeur;
+  uniform vec2 taille,lumiere,cadreO,cadreT,decal;uniform float echelle,temps,sombre,portee;${BRUIT}
+  float lum(vec2 u,float n){return dot(textureLod(fond,u,n).rgb,vec3(.33,.5,.17));}
   void main(){
-    vec2 px=vec2(gl_FragCoord.x,taille.y-gl_FragCoord.y)/echelle;vec2 p=px/cellule;
-    vec3 c=vec3(0);
-    for(int k=0;k<2;k++){
-      float j=floor(p.y*2.)+float(k),off=mod(j,2.)*.5,i=floor(p.x-off+.5);
-      vec2 q=p-vec2(i+off,j*.5);float d=length(q);
-      if(d<.503){
-        float h=h21(vec2(i,j)+3.7);vec2 t=vec2(h21(vec2(j,i)),h21(vec2(i+9.,j)))-.5;
-        float b=clamp((d-.36)/.14,0.,1.);
-        vec3 n=normalize(vec3(q*.7+q/max(d,1e-4)*b*b*1.5+t*.34,1));
-        vec2 v=(lumiere-px)/vec2(520.);
-        vec3 l=normalize(vec3(v,.62));float at=1./(1.+dot(v,v)*.55);
-        float nd=max(dot(n,l),0.),sp=pow(max(dot(n,normalize(l+vec3(0,0,1))),0.),70.);
-        c=vec3(.03+.05*h,.33+.2*h,.31+.17*h)*(.2+1.25*nd*at)+sp*at*vec3(.75,.95,.85);
-        // braise du four derrière le plat
-        vec2 f=(centre-px)/rayon;float g=exp(-dot(f,f)*1.15);
-        vec3 lf=normalize(vec3(f,.35));
-        c+=vec3(1.,.42,.1)*g*(.12+.55*max(dot(n,lf),0.))*(.35+.65*chaleur);
-        c*=1.-smoothstep(.465,.5,d)*.7;if(k==1)c*=1.-.8*smoothstep(.15,.5,d);break;
-      }
-    }
-    float ombre=mix(1.,smoothstep(-.1,.75,px.x*echelle/taille.x),sombre);
-    c*=.38+.62*ombre;if(sombre<.5)c*=mix(.5,1.,smoothstep(.12,.42,px.y*echelle/taille.y));c*=1.-.45*smoothstep(.72,1.,px.y*echelle/taille.y);
-    o=vec4(c,1);
+    vec2 px=vec2(gl_FragCoord.x,taille.y-gl_FragCoord.y)/echelle;
+    vec2 u=(px-cadreO)/cadreT;
+    float z=texture(profondeur,u).r;u-=decal*(z-.35);z=texture(profondeur,u).r;
+    vec3 c=texture(fond,u).rgb;
+    // relief : volumes de la salle, puis grain de l'enduit et des carreaux
+    vec2 e=vec2(3./1024.,3./576.);
+    vec2 g=vec2(texture(profondeur,u+vec2(e.x,0)).r-texture(profondeur,u-vec2(e.x,0)).r,texture(profondeur,u+vec2(0,e.y)).r-texture(profondeur,u-vec2(0,e.y)).r);
+    vec2 t=vec2(2.5/2400.,2.5/1351.),k=vec2(lum(u+vec2(t.x,0),1.)-lum(u-vec2(t.x,0),1.),lum(u+vec2(0,t.y),1.)-lum(u-vec2(0,t.y),1.));
+    vec2 T=t*7.,K=vec2(lum(u+vec2(T.x,0),4.)-lum(u-vec2(T.x,0),4.),lum(u+vec2(0,T.y),4.)-lum(u-vec2(0,T.y),4.));
+    vec3 n=normalize(vec3(-g*3.2-k*2.6-K*2.2,1.));
+    vec2 v=(lumiere-px)/portee;float d2=dot(v,v);
+    vec3 l=normalize(vec3(v,.55));float nd=max(dot(n,l),0.);
+    float halo=1./(1.+d2*1.5);
+    float eclat=pow(max(dot(n,normalize(l+vec3(0,0,1))),0.),24.)*halo;
+    vec3 r=c*(.5+.95*nd*halo)+c*vec3(1.,.93,.78)*eclat*.55;
+    // le feu et les lampes vacillent
+    float chaud=smoothstep(.12,.5,c.r-c.b)*smoothstep(.35,.9,c.r);
+    float foyer=exp(-dot((u-vec2(.965,.45))*vec2(6.,5.),(u-vec2(.965,.45))*vec2(6.,5.)));
+    float f=bruit(vec2(temps*5.,2.))*.6+bruit(vec2(temps*11.,7.))*.4;
+    r+=c*chaud*.35;r*=1.+foyer*(f-.35)*.75;
+    r*=mix(1.,.62+.38*smoothstep(.0,.5,px.x*echelle/taille.x),sombre);
+    r*=1.-(1.-sombre)*.42*smoothstep(.3,.0,px.y*echelle/taille.y);
+    r*=1.-mix(.55,.3,sombre)*smoothstep(.62,.95,px.y*echelle/taille.y);
+    o=vec4(r,1);
   }`;
 
   const PLAT_V = `#version 300 es
   precision highp float;in vec2 a;out vec2 uv;out vec3 pos;
-  uniform sampler2D relief;uniform mat3 rot;uniform vec2 taille,centre;uniform float echelle,rayon,haut,temps,chaleur,ombre;uniform vec4 appui;${BRUIT}
+  uniform sampler2D relief;uniform mat3 rot;uniform vec2 taille,centre;uniform float echelle,rayon,haut,temps,chaleur,ombre;uniform vec4 appui;uniform vec2 porte;${BRUIT}
   void main(){
     uv=a*.5+.5;vec2 t=vec2(uv.x,1.-uv.y);float h=texture(relief,t).r;
     float fremis=(bruit(a*9.+temps*1.7)-.5)*.035*chaleur*smoothstep(.1,.4,h);
@@ -51,7 +55,7 @@ function creerScene(toile, plateau) {
     vec3 p=vec3(a,h*haut+(fremis-creux*.2+onde)*step(.02,h));
     if(ombre>0.)p.z=0.;
     p=rot*p;pos=p;
-    if(ombre>0.)p+=vec3(-.02,-.13,-.12)*ombre;
+    if(ombre>0.)p+=vec3(porte*(ombre>1.5?.35:1.),-.12);
     float per=4.6/(4.6-p.z);vec2 px=centre+vec2(p.x,-p.y)*per*rayon;
     vec2 n=px*echelle/taille*2.-1.;gl_Position=vec4(n.x,-n.y,-p.z*.3,1);
   }`;
@@ -60,7 +64,7 @@ function creerScene(toile, plateau) {
   uniform sampler2D image,relief;uniform mat3 rot;uniform vec3 lum;uniform float haut,chaleur,ombre,opacite;
   void main(){
     vec2 t=vec2(uv.x,1.-uv.y);
-    if(ombre>0.){float m=textureLod(image,t,5.2).a;o=vec4(0,0,0,m*.62*opacite);return;}
+    if(ombre>0.){float m=textureLod(image,t,mix(5.4,4.,ombre-1.)).a;o=vec4(0,0,0,m*mix(.5,.6,ombre-1.)*opacite);return;}
     vec4 c=texture(image,t);if(c.a<.02)discard;
     // pente mesurée large et lissée : le relief est codé sur 8 bits
     float e=3./512.,hx=0.,hy=0.;
@@ -137,7 +141,17 @@ function creerScene(toile, plateau) {
     }));
   }
 
+  // Fond : photo et carte de profondeur
+  let fond = null;
+  const texture = (src) => { const im = new Image(); im.src = src; return im.decode().then(() => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }); };
+  const pret = Promise.all(['img/fond.webp', 'scene/fond-profondeur.webp'].map(texture)).then(t => { fond = t; toile.classList.add('pret'); if (!e.boucle) dessiner(); });
+
   const e = {
+    lever: 0,
     produit: null, tex: null, chaleur: 1, bouffee: 0, entree: 1, sortie: 0,
     tour: 0, vTour: 0, lacet: 0, vLacet: 0,                    // rotation à la main
     ix: 0, iy: 0, cx: 0, cy: 0,                               // inclinaison actuelle / voulue
@@ -153,7 +167,7 @@ function creerScene(toile, plateau) {
     const w = Math.round(e.W * e.d), h = Math.round(e.H * e.d);
     if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
     e.centre = [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; e.rayon = Math.min(r.width, r.height) / 2;
-    if (!e.lx && !e.ly) { e.lx = e.llx = e.centre[0] - e.rayon * .6; e.ly = e.lly = e.centre[1] - e.rayon * 1.1; }
+    if (!e.lx && !e.ly) { e.lx = e.llx = e.centre[0] - e.rayon * .7; e.ly = e.lly = e.centre[1] - e.rayon * .9; }
   }
 
   const mul = (a, b) => { const r = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return r; };
@@ -178,11 +192,12 @@ function creerScene(toile, plateau) {
     const rond = e.produit?.rond, k = 1 - Math.exp(-dt * 7);
     const repos = Math.sin(e.temps * .7) * .09, repos2 = Math.cos(e.temps * .53) * .05;
     e.ix += (e.cx + repos - e.ix) * k; e.iy += (e.cy + repos2 - e.iy) * k;
-    e.llx += (e.lx - e.llx) * k; e.lly += (e.ly - e.lly) * k;
+    const derive = e.rayon * .5;
+    e.llx += (e.lx + Math.sin(e.temps * .45) * derive - e.llx) * k; e.lly += (e.ly + Math.cos(e.temps * .37) * derive * .5 - e.lly) * k;
     if (rond) { if (!e.tenu) { e.vTour += (.16 - e.vTour) * (1 - Math.exp(-dt * 1.3)); e.tour += e.vTour * dt; } }
     else if (!e.tenu) { e.vLacet += (-e.lacet * 34 - e.vLacet * 5) * dt; e.lacet += e.vLacet * dt; }
     e.vCreux += (((e.tenu ? .75 : 0) - e.creux) * 190 - e.vCreux * 11) * dt; e.creux += e.vCreux * dt;
-    e.onde *= Math.exp(-dt * 2.4); e.bouffee *= Math.exp(-dt * .9); e.ventx += ((e.cx * 1.6 + e.vTour * .12) - e.ventx) * (1 - Math.exp(-dt * 2));
+    e.onde *= Math.exp(-dt * 2.4); e.bouffee *= Math.exp(-dt * .9); e.lever += ((e.tenu ? 1 : 0) - e.lever) * (1 - Math.exp(-dt * 6)); e.ventx += ((e.cx * 1.6 + e.vTour * .12) - e.ventx) * (1 - Math.exp(-dt * 2));
     e.chaleur += (.3 - e.chaleur) * (1 - Math.exp(-dt * .55));
     if (attente) { e.sortie += dt / .32; if (e.sortie >= 1) { Object.assign(e, attente, { sortie: 0, entree: 0, chaleur: 1, bouffee: 1.5, tour: 0, vTour: 5, lacet: 0, vLacet: 0 }); attente = null; } }
     else if (e.tex && e.entree < 1) e.entree = Math.min(1, e.entree + dt / .85);
@@ -191,15 +206,21 @@ function creerScene(toile, plateau) {
   function dessiner() {
     const w = toile.width, h = toile.height, d = e.d;
     gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    if (!fond) return;
+    const petit = e.W < 820, ech = Math.max(e.W / 2400, e.H / 1351) * 1.05, tw = 2400 * ech, th = 1351 * ech;
+    // cadrage : sur téléphone on garde le pizzaiolo et le four
+    const ox = Math.min(0, Math.max(e.W - tw, e.W * .5 - tw * (petit ? .815 : .5))), oy = Math.min(0, Math.max(e.H - th, (e.H - th) * .6));
     gl.useProgram(mur.p); gl.bindVertexArray(vide);
-    gl.uniform2f(mur.u.taille, w, h); gl.uniform1f(mur.u.echelle, d); gl.uniform1f(mur.u.cellule, e.W < 820 ? 66 : 96);
-    gl.uniform2f(mur.u.lumiere, e.llx, e.lly); gl.uniform2f(mur.u.centre, ...e.centre); gl.uniform1f(mur.u.rayon, e.rayon * 1.12);
-    gl.uniform1f(mur.u.chaleur, e.chaleur); gl.uniform1f(mur.u.sombre, e.W < 820 ? 0 : 1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fond[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fond[1]);
+    gl.uniform1i(mur.u.fond, 0); gl.uniform1i(mur.u.profondeur, 1);
+    gl.uniform2f(mur.u.taille, w, h); gl.uniform1f(mur.u.echelle, d); gl.uniform2f(mur.u.lumiere, e.llx, e.lly);
+    gl.uniform2f(mur.u.cadreO, ox, oy); gl.uniform2f(mur.u.cadreT, tw, th); gl.uniform2f(mur.u.decal, e.ix * .02, e.iy * .016);
+    gl.uniform1f(mur.u.temps, e.temps); gl.uniform1f(mur.u.sombre, petit ? 0 : 1); gl.uniform1f(mur.u.portee, petit ? 330 : 560);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (!e.tex) return;
 
     const en = lisse(e.entree), so = e.sortie * e.sortie, rond = e.produit.rond;
-    const inc = rond ? -.62 : -.12;
+    const inc = rond ? -.98 + .4 * e.lever : -.16 + .1 * e.lever;
     R = mul(RY(e.ix * (rond ? .55 : .75) + e.lacet - so * 1.1), mul(RX(inc + e.iy * .55 + (1 - en) * -.7), RZ(rond ? e.tour + (1 - en) * -3 : (1 - en) * -.5)));
     const rot = new Float32Array([R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
     const ray = e.rayon * e.produit.taille * (.35 + .65 * en) * (1 - so * .4), cx = e.centre[0] + so * e.W * .9, cy = e.centre[1] + (1 - en) * e.H * .55;
@@ -211,14 +232,17 @@ function creerScene(toile, plateau) {
     gl.uniform4f(u.appui, e.ax, e.ay, e.creux, e.onde); gl.uniform1f(u.opacite, Math.min(1, en * 3));
     gl.uniform3f(u.lum, (e.llx - cx) / ray * .9, -(e.lly - cy) / ray * .9, 1.25);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform1f(u.ombre, 1); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0);
+    // l'ombre fuit la lumière : une large et douce, une de contact
+    const borne = (v, m) => Math.max(-m, Math.min(m, v));
+    gl.uniform2f(u.porte, borne((cx - e.llx) / ray * .2, .3) + e.lever * .04, -.1 - borne(Math.max(0, cy - e.lly) / ray * .06, .12) - e.lever * .08);
+    for (const o of [1, 2]) { gl.uniform1f(u.ombre, o); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0); }
     gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.LEQUAL);
     gl.uniform1f(u.ombre, 0); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0);
     gl.disable(gl.DEPTH_TEST);
 
     gl.useProgram(fumee.p); gl.bindVertexArray(vide);
     gl.uniform2f(fumee.u.taille, w, h); gl.uniform2f(fumee.u.centre, cx, cy); gl.uniform1f(fumee.u.echelle, d); gl.uniform1f(fumee.u.rayon, e.rayon);
-    gl.uniform1f(fumee.u.temps, e.temps); gl.uniform1f(fumee.u.force, (.62 + .35 * e.chaleur + e.bouffee * .7) * en * (1 - so)); gl.uniform2f(fumee.u.vent, e.ventx, 0);
+    gl.uniform1f(fumee.u.temps, e.temps); gl.uniform1f(fumee.u.force, (.46 + .3 * e.chaleur + e.bouffee * .7) * en * (1 - so)); gl.uniform2f(fumee.u.vent, e.ventx, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -231,7 +255,7 @@ function creerScene(toile, plateau) {
   const relancer = () => { if (!e.boucle && e.actif && e.visible) { e.dernier = performance.now(); e.boucle = requestAnimationFrame(image); } };
 
   const api = {
-    etat: e, charger, mesurer,
+    etat: e, charger, mesurer, pret,
     async montrer(produit, direct) {
       const tex = await charger(produit.id);
       if (!e.tex || direct) Object.assign(e, { produit, tex, entree: direct ? 1 : 0, chaleur: 1, bouffee: direct ? 0 : 1.5 });

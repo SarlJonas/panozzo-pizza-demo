@@ -16,9 +16,10 @@
 .ouvert .rideau{display:none}
 
 /* Scène */
-.scene3d{position:relative;height:max(660px,100svh);overflow:hidden;background:#06332f url(img/ecailles.webp) 0 0/480px;isolation:isolate}
-#toile{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.plateau{position:absolute;right:3vw;top:max(80px,11svh);width:min(58vw,78svh);aspect-ratio:1;pointer-events:none}
+.scene3d{position:relative;height:max(660px,100svh);overflow:hidden;background:#06332f url(img/fond.webp) 50% 60%/cover;isolation:isolate}
+#toile{opacity:0;transition:opacity .4s;position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#toile.pret{opacity:1}
+.plateau{position:absolute;left:63%;top:calc(100% - 128px - min(21vw,33svh));transform:translate(-50%,-50%);width:min(44vw,70svh);aspect-ratio:1;pointer-events:none}
 .plateau img{display:none;width:100%;filter:drop-shadow(0 30px 30px #0009)}
 .sans-relief .plateau img{display:block}.sans-relief #toile{display:none}
 .affiche{position:absolute;z-index:2;left:var(--marge);top:clamp(120px,19svh,190px);width:min(40vw,600px);pointer-events:none}
@@ -44,7 +45,7 @@
 .choixPlat button:focus-visible{outline:4px solid var(--or)}
 
 /* Carte */
-.carte{background:var(--olive);color:var(--creme);padding:clamp(70px,9vw,130px) var(--marge)}
+.carte{color:var(--creme);padding:clamp(70px,9vw,130px) var(--marge)}
 .carte ul{list-style:none;margin-top:clamp(24px,4vw,50px)}
 .ligne-plat{display:grid;grid-template-columns:clamp(150px,21vw,300px) 1fr auto;align-items:center;gap:clamp(16px,4vw,60px);border-top:2px solid #fff3da45;padding:10px 0;perspective:900px}
 .ligne-plat:last-child{border-bottom:2px solid #fff3da45}
@@ -55,9 +56,15 @@
 .ligne-plat div p{font-size:1.15rem;margin-top:6px}
 .ligne-plat .prix{font-size:clamp(1.7rem,4vw,3.6rem)}
 
-.jeux,.pied{background:linear-gradient(#06332fd9,#06332fd9),url(img/ecailles.webp) 0 0/480px}
-.jeux{position:relative}
-.page-jeux{background:linear-gradient(#0a4f48c4,#0a4f48c4),url(img/ecailles.webp) 0 0/480px}
+.carte,.jeux,.reserver,.pied{position:relative;isolation:isolate;background-color:#06332f;background-size:cover;background-position:50% 50%}
+.carte{background-image:linear-gradient(#06332f40,#06332f8c),url(img/mur.webp)}
+.jeux{background-image:linear-gradient(#042a26e0,#042a26c4),url(img/fond.webp);background-position:80% 40%}
+.reserver{background-image:linear-gradient(90deg,#042a26d9,#042a2673),url(img/fond.webp);background-position:62% 30%}
+.pied{background-image:linear-gradient(#042a26c9,#042a26c9),url(img/mur.webp)}
+/* la lumière continue de suivre le doigt plus bas dans la page */
+.carte::before,.jeux::before,.reserver::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle min(620px,90vw) at var(--lx,60%) var(--ly,30%),#ffe9b45c,#ffe2a01f 45%,#0000 72%),radial-gradient(circle 1200px at var(--lx,60%) var(--ly,30%),#0000 30%,#0113107a)}
+.page-jeux{background:#06332f}
+.page-jeux::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(#042a26b3,#042a26d9),url(img/fond.webp) 80% 50%/cover}
 .page-jeux .partie{background:linear-gradient(#12897b,#0a5b52 55%,#06332f)}
 .signature{grid-column:1/-1;font-size:.94rem}
 .choix input:checked+span,.confirme .bouton,.piles .bouton,.temps button{background:#0d6f64}
@@ -66,17 +73,18 @@
 
 @media(max-width:820px){
   .barre .logo{width:150px}
-  .scene3d{height:max(640px,100svh)}
+  .scene3d{--h:max(640px,100svh);height:var(--h)}
   .affiche{position:absolute;inset:80px 20px auto;width:auto}
   .scene3d{--titre:clamp(2.2rem,min(10.4vw,6.4svh),3.4rem)}
   .affiche h1{font-size:var(--titre);text-align:center}
-  .plateau{right:auto;left:50%;top:calc(50svh - 24px);width:min(88vw,46svh);transform:translate(-50%,-54%)}
-  .fiche{position:fixed;position:absolute;top:calc(100svh - 80px - 258px);left:0;right:0;margin:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 14px}
+  .scene3d{background-position:86% 60%}
+  .plateau{left:50%;top:calc(var(--h) - 262px - 74px - min(24vw,12.5svh));width:min(86vw,44svh)}
+  .fiche{position:fixed;position:absolute;top:calc(var(--h) - 80px - 258px);left:0;right:0;margin:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 14px}
   .fiche .nom{font-size:2.1rem;align-self:end;white-space:nowrap}
   .fiche .desc{font-size:1rem;grid-column:1;margin-top:2px;line-height:1.3}
   .prix3d{grid-column:2;grid-row:1/3;margin:0;font-size:2.5rem}
   .astuce{left:0;right:0;text-align:center;top:calc(90px + 1.9*var(--titre));font-size:1.45rem}
-  .gyro{bottom:auto;top:calc(100svh - 262px - 56px);min-height:40px;padding:6px 16px;white-space:nowrap}
+  .gyro{bottom:auto;top:calc(var(--h) - 262px - 56px);min-height:40px;padding:6px 16px;white-space:nowrap}
   .choixPlat{left:10px;right:10px;bottom:20px;gap:8px}
   .choixPlat button{flex-direction:column;gap:2px;padding:6px 4px 8px;min-height:128px;text-align:center;justify-content:flex-start;font-size:.9rem;border-radius:14px}
   .choixPlat button img{width:58px;height:58px}
@@ -86,6 +94,9 @@
   .ligne-plat .prix{grid-column:2;font-size:1.7rem}
   .ligne-plat button{grid-row:1/3}
   .ligne-plat h3{font-size:2.1rem}
+  /* téléphones courts : le plat descend sous le titre */
+  @media (max-height:760px){.plateau{top:calc(var(--h) - 380px);width:min(80vw,250px)}.astuce{top:calc(84px + 1.9*var(--titre));font-size:1.3rem}}
 }
 @media(prefers-reduced-motion:reduce){.rideau{display:none}}
 .pied .credit b{font-size:1.35rem;font-weight:900;color:var(--or)}
+@media (max-width:350px){.prix3d{font-size:2.1rem!important}.fiche p{font-size:.88rem;line-height:1.3}.fiche{gap:0 8px}}

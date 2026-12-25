@@ -1,6 +1,6 @@
 // Réseau d'abord, copie locale si la connexion du restaurant décroche.
-const CACHE = 'panozzo-v3-1';
-const FICHIERS = ['./', 'index.html', 'jeux.html', 'style.css', 'jeux.css', 'config.js', 'commun.js', 'site.js', 'v3.css', 'scene.js', 'vitrine.js', 'img/ecailles.webp',
+const CACHE = 'panozzo-v3-2';
+const FICHIERS = ['./', 'index.html', 'jeux.html', 'style.css', 'jeux.css', 'config.js', 'commun.js', 'site.js', 'v3.css', 'scene.js', 'vitrine.js', 'img/fond.webp', 'img/mur.webp', 'scene/fond-profondeur.webp',
   ...['margherita', 'reine', 'specialite', 'panozzo'].flatMap(p => [`scene/${p}.webp`, `scene/${p}-relief.webp`]), 'jeux.js',
   'img/logo.svg', 'img/pizza.webp', 'img/pizza-s.webp', 'img/tomate.webp', 'img/olive.webp', 'img/basilic.webp',
   'img/champignon.webp', 'img/mozzarella.webp', 'img/jambon.webp', 'fonts/Lato-Regular.woff2', 'fonts/Lato-Bold.woff2',
