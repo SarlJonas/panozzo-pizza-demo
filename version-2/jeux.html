@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jouer en attendant : Panozzo Pizza</title>
+<meta name="description" content="Trois jeux, neuf niveaux et un gain à chaque niveau, le temps que votre pizza sorte du four.">
+<meta property="og:title" content="Jouez en attendant votre pizza">
+<meta property="og:description" content="Trois jeux, neuf niveaux, un gain à chaque niveau.">
+<meta property="og:image" content="https://sarljonas.github.io/panozzo-pizza-demo/version-2/img/partage.jpg">
+<meta name="theme-color" content="#283213">
+<link rel="icon" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="jeux.css">
+</head>
+<body class="page-jeux">
+<header class="barre pleine">
+  <a class="logo" href="index.html"><img src="img/logo.svg" alt="Panozzo Pizza, retour au site" width="1576" height="362"></a>
+  <button class="bouton ligne" id="minuteur" type="button">Ma commande</button>
+</header>
+
+<main class="salon" id="salon">
+  <section class="maPizza">
+    <div class="pizza" id="pizza" role="img"></div>
+    <div><h1>Gagnez votre pizza, part après part.</h1><p id="avancee"></p></div>
+  </section>
+  <section class="liste" id="liste" aria-label="Les jeux"></section>
+  <section class="gains"><h2>Mes gains</h2><div id="gains"></div>
+    <p class="petit" data-demo>Gains d’exemple, à valider avec le restaurant.</p></section>
+</main>
+
+<section class="partie" id="partie" hidden>
+  <div class="tableau">
+    <button class="quitter" id="quitter" type="button">Quitter</button>
+    <p id="objectif"></p>
+    <p id="vies"></p>
+  </div>
+  <div class="scene" id="scene"></div>
+</section>
+
+<dialog id="fenetre" aria-labelledby="fTitre"><div id="fContenu"></div></dialog>
+<div class="avis" id="avis" role="status"></div>
+<script src="config.js"></script><script src="commun.js"></script><script src="jeux.js"></script>
+</body>
+</html>
